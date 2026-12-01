@@ -166,7 +166,7 @@ export function SalarioCalc({ m, onApply, cerrado }: { m: string; onApply?: (tot
   const horasDia = (timeToMin(cfg.cierre) - timeToMin(cfg.apertura)) / 60;
   const fijas = d.profesoras.filter((p: any) => p.tipo === 'fija' && p.activa !== false);
   const [horas, setHoras] = useState<Record<string, string>>({}); const [bases, setBases] = useState<Record<string, string>>({}); const [supl, setSupl] = useState('0');
-  const horasDe = (id: string) => (horas[id] !== undefined ? Number(horas[id]) : cierre?.horas?.[id] ?? est[id] ?? 0);
+  const horasDe = (id: string) => (horas[id] !== undefined ? Number(horas[id]) : (cierre?.estado === 'cerrado' ? cierre?.horas?.[id] : undefined) ?? est[id] ?? 0);
   const baseDe = (p: any) => (bases[p.id] !== undefined ? Number(bases[p.id]) : Number(p.salario_base) || 0);
   const filas = fijas.map((p: any) => ({ p, base: baseDe(p), horas: horasDe(p.id), sal: salario(baseDe(p), diasN, horasDe(p.id), horasDia) }));
   const sup = (Number(supl) || 0) * (Number(cfg.monto_suplente) || 0);
