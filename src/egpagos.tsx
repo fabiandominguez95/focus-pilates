@@ -14,10 +14,10 @@ export function PagoParcialSheet({ e, onClose }: { e: any; onClose: () => void }
   const [monto, setMonto] = useState(String(falta)); const [nota, setNota] = useState(''); const [busy, setBusy] = useState(false);
   const guardar = async () => { if (busy) return; setBusy(true); try {
     const n = Math.min(Number(monto), falta); await ins('egpagos', { egreso_id: e.id, fecha: hoy, monto: n, nota: nota.trim() || null });
-    if (pagado + n >= (Number(e.monto) || 0)) await upd('egresos', e.id, { pagado: true, pagado_fecha: hoy });
+    if (pagado + n >= (Number(e.monto) || 0)) await upd('egresos', e.id, { pagado: true, pagado_fecha: hoy, pagado_en: new Date().toISOString() });
     toast(pagado + n >= (Number(e.monto) || 0) ? 'Pagado completo' : 'Pago parcial anotado'); onClose();
   } catch (er: any) { toast('Error: ' + er.message); } finally { setBusy(false); } };
-  const quitar = async (p: any) => { try { await upd('egpagos', p.id, { deleted_at: new Date().toISOString() }); if (e.pagado) await upd('egresos', e.id, { pagado: false, pagado_fecha: null }); toast('Pago quitado'); } catch (er: any) { toast('Error: ' + er.message); } };
+  const quitar = async (p: any) => { try { await upd('egpagos', p.id, { deleted_at: new Date().toISOString() }); if (e.pagado) await upd('egresos', e.id, { pagado: false, pagado_fecha: null, pagado_en: null }); toast('Pago quitado'); } catch (er: any) { toast('Error: ' + er.message); } };
   return (
     <Sheet title={e.concepto} onClose={onClose}>
       <div className="stack">

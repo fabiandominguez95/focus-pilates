@@ -207,8 +207,8 @@ export default function Finanzas() {
     const ap = mov.filter((x: any) => x.tipo === 'aporte').reduce((a: number, x: any) => a + N(x.monto), 0); const dv = mov.filter((x: any) => x.tipo === 'devolucion').reduce((a: number, x: any) => a + N(x.monto), 0);
     const propio = (e: any) => e.suma; // lo pagó el dueño: sale de la cuenta recién cuando se lo devuelven
     const pagP = (d.egpagos || []).filter((x: any) => nuevo(x.fecha, x.created_at) && !propio(d.egresos.find((e: any) => e.id === x.egreso_id) || {})).reduce((a: number, x: any) => a + N(x.monto), 0);
-    const pag = pagP + d.egresos.filter((e: any) => !propio(e) && e.pagado && e.pagado_fecha && e.pagado_fecha >= sf).reduce((a: number, e: any) => a + Math.max(0, N(e.monto) - pagadoParcial(d, e.id)), 0);
-    const reint = d.egresos.filter((e: any) => propio(e) && e.reintegrado && e.reintegrado_fecha && e.reintegrado_fecha >= sf).reduce((a: number, e: any) => a + N(e.monto), 0);
+    const pag = pagP + d.egresos.filter((e: any) => !propio(e) && e.pagado && e.pagado_fecha && (e.pagado_en ? e.pagado_en > sc : e.pagado_fecha > sf)).reduce((a: number, e: any) => a + Math.max(0, N(e.monto) - pagadoParcial(d, e.id)), 0);
+    const reint = d.egresos.filter((e: any) => propio(e) && e.reintegrado && e.reintegrado_fecha && e.reintegrado_fecha > sf).reduce((a: number, e: any) => a + N(e.monto), 0);
     const pend = d.egresos.filter((e: any) => !propio(e)).reduce((a: number, e: any) => a + restante(d, e), 0);
     const hoyCuenta = base + ing + ap - dv - pag - reint;
     return { base, ing, ap, dv, pag, reint, pend, hoyCuenta, neto: hoyCuenta - pend };
@@ -263,7 +263,7 @@ export default function Finanzas() {
           {r.egr.length === 0 && <div className="muted pad">No hay egresos cargados para este mes.</div>}
           {[...r.egr].sort((a: any, b: any) => (a.tipo === 'alquiler' ? -2 : a.tipo === 'salario' ? -1 : 0) - (b.tipo === 'alquiler' ? -2 : b.tipo === 'salario' ? -1 : 0)).map((e: any) => (
             <div key={e.id} className={'egreso' + (e.pagado ? ' paid' : '')}>
-              <button className={'ck' + (e.pagado ? ' on' : '')} disabled={lock} onClick={() => upd('egresos', e.id, { pagado: !e.pagado, pagado_fecha: !e.pagado ? hoy : null }).catch((er: any) => toast(er.message))} aria-label="Pagado">{e.pagado ? '✓' : ''}</button>
+              <button className={'ck' + (e.pagado ? ' on' : '')} disabled={lock} onClick={() => upd('egresos', e.id, { pagado: !e.pagado, pagado_fecha: !e.pagado ? hoy : null, pagado_en: !e.pagado ? new Date().toISOString() : null }).catch((er: any) => toast(er.message))} aria-label="Pagado">{e.pagado ? '✓' : ''}</button>
               <div className="grow"><b>{e.concepto}</b>{!e.pagado && !e.suma && pagadoParcial(d, e.id) > 0 && <small className="muted"> · pagado {gs(pagadoParcial(d, e.id))}, resta {gs(restante(d, e))}</small>}{isAdmin && !e.pagado && !e.suma && <div><button className="link-btn" onClick={() => setPagoE(e)}>Pagar parte</button></div>}</div>
               <NumInput value={e.monto} disabled={lock} onSave={(n) => upd('egresos', e.id, { monto: n }).catch((er: any) => toast(er.message))} />
               {e.tipo === 'general' && <button className={'sigma' + (e.suma ? ' on' : '')} disabled={!isAdmin} onClick={() => upd('egresos', e.id, { suma: !e.suma, ...(e.suma ? { reintegrado: false, reintegrado_fecha: null } : {}) }).catch((er: any) => toast(er.message))} title="Lo pagué yo (me lo tienen que devolver)">Σ</button>}
